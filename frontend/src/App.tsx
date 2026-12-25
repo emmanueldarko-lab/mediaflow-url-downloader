@@ -57,7 +57,7 @@ export default function App() {
   function resetUrlResult() { setVideoInfo(null); setFormatId('best'); setNotice(''); setError('') }
   function directUrl(targetUrl: string, quality: string) {
     const base = (api.defaults.baseURL || 'http://localhost:8000/api').replace(/\/$/, '')
-    return `${base}/download?url=${encodeURIComponent(targetUrl)}&format_id=${encodeURIComponent(quality)}`
+    return `${base}/videos/download?url=${encodeURIComponent(targetUrl)}&format_id=${encodeURIComponent(quality)}`
   }
   async function logDirectDownload(targetUrl: string, quality: string, title = '', filename = '') {
     if (!user) return
