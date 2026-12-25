@@ -98,6 +98,7 @@ def _base_options(**extra: Any) -> dict[str, Any]:
         "retries": 2,
         "extractor_retries": 3,
         "max_filesize": MAX_FILE_BYTES,
+        "extractor_args": {"youtube": {"player_client": ["android_vr", "web"]}},
     }
     opts.update(extra)
     return opts
@@ -111,7 +112,7 @@ def _friendly_error(exc: Exception) -> DownloaderError:
     if "private video" in lower or "video unavailable" in lower or "not available" in lower:
         return DownloaderError("This video is unavailable, private, or restricted by the platform.", 404)
     if "sign in to confirm" in lower or "not a bot" in lower or "cookies" in lower:
-        return DownloaderError("The platform is requiring sign-in verification from this network. Try again later or from a different network.", 503)
+        return DownloaderError("YouTube/Facebook is asking for a bot or sign-in check from this server's IP — this is NOT a MediaFlow account requirement. Retry or use a different network.", 503)
     if "file is larger than" in lower or "max filesize" in lower:
         return DownloaderError(f"Media exceeds the configured {settings.max_upload_mb} MB limit.", 413)
     return DownloaderError(f"Could not retrieve media from this URL: {detail}", 502)

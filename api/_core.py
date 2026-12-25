@@ -166,6 +166,9 @@ def _base_options(**extra: Any) -> dict[str, Any]:
         "retries": 2,
         "extractor_retries": 3,
         "max_filesize": MAX_FILE_BYTES,
+        # Prefer the official Android VR client, which is more tolerant of
+        # datacenter IPs than the default web client (no DRM/login bypass).
+        "extractor_args": {"youtube": {"player_client": ["android_vr", "web"]}},
     }
     opts.update(extra)
     return opts
@@ -180,7 +183,8 @@ def _friendly_error(exc: Exception) -> DownloaderError:
         return DownloaderError("This video is unavailable, private, or restricted by the platform.", 404)
     if "sign in to confirm" in lower or "not a bot" in lower or "cookies" in lower:
         return DownloaderError(
-            "The platform is requiring sign-in verification from this network. Try again later or use the local backend.",
+            "YouTube/Facebook is asking for a bot or sign-in check from this server's IP — "
+            "this is NOT a MediaFlow account requirement. Retry, try another link, or use a different network.",
             503,
         )
     if "file is larger than" in lower or "max filesize" in lower:

@@ -171,7 +171,7 @@ export default function App() {
     <header className="topbar"><div className="nav-inner">
       <a className="brand" href="#" onClick={() => setView('home')}><span className="brand-mark"><Film size={21}/></span><span>Media<span className="brand-blue">Flow</span><small>URL VIDEO DOWNLOADER</small></span></a>
       <nav className="desktop-nav">{nav}</nav>
-      <div className="nav-actions">{SERVERLESS_MODE ? <span className="secure-label"><ShieldCheck size={15}/> No account needed</span> : user ? <><span className="user-chip">{user.username || user.email}</span><button className="outline-btn" onClick={signOut}><LogOut size={16}/> Sign out</button></> : <><button className="text-btn" onClick={() => setAuthMode('login')}>Sign in</button><button className="primary-btn small" onClick={() => setAuthMode('register')}>Create account</button></>}
+      <div className="nav-actions">{SERVERLESS_MODE ? <span className="secure-label"><ShieldCheck size={15}/> No signup required</span> : user ? <><span className="user-chip">{user.username || user.email}</span><button className="outline-btn" onClick={signOut}><LogOut size={16}/> Sign out</button></> : <><button className="text-btn" onClick={() => setAuthMode('login')}>Sign in</button><button className="primary-btn small" onClick={() => setAuthMode('register')}>Create account</button></>}
       <button className="menu-btn" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X/> : <Menu/>}</button></div>
     </div>{mobileMenu && <div className="mobile-nav">{nav}</div>}</header>
 
@@ -231,7 +231,7 @@ export default function App() {
                 </div>
               </div> : videoInfo && <div className="result-box error-box"><Info size={18}/><div><strong>Video unavailable</strong><p>{videoInfo.reason || 'Could not read this link.'}</p></div></div>}
               <div className="platforms"><span>Recognized platforms</span><div><b className="yt">▶ YouTube</b><b className="fb">f Facebook</b></div></div>
-              <p className="microcopy"><Info size={13}/> {SERVERLESS_MODE ? 'No account needed. Downloads run directly on Vercel.' : `No account needed. ${user ? 'Downloads are saved to your history.' : 'Sign in to keep your past downloads.'}`}</p>
+              <p className="microcopy"><Info size={13}/> {SERVERLESS_MODE ? 'No MediaFlow signup. Downloads run directly on Vercel.' : `No account needed. ${user ? 'Downloads are saved to your history.' : 'Sign in to keep your past downloads.'}`}</p>
             </div>
             <div className="panel upload-panel"><div className="panel-title"><span className="panel-icon"><UploadCloud size={19}/></span><div><h3>Convert your own media</h3><p>Optional: convert a file or extract its audio</p></div></div>
               <form onSubmit={submitUpload}><label className="dropzone"><input type="file" accept="video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/mp4,.mp4,.webm,.mov,.mp3,.wav,.m4a" onChange={e=>setFile(e.target.files?.[0]||null)}/><UploadCloud size={25}/><strong>{file ? file.name : 'Choose a media file'}</strong><span>{file ? `${(file.size/1024/1024).toFixed(1)} MB selected` : 'MP4, WebM, MOV, MP3, WAV, M4A'}</span></label>
