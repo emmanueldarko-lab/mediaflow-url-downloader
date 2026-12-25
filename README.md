@@ -64,8 +64,8 @@ This starts PostgreSQL, Redis, API, worker, and frontend. Review `backend/.env` 
 Note: `frontend/Dockerfile` serves static assets; set `VITE_API_URL` at build time to reach the API container.
 
 ## Deployment
-- **Frontend:** deploy `frontend/` to Vercel (build command `npm run build`, output `dist`) and set `VITE_API_URL` to your public HTTPS API base ending in `/api`.
-- **Backend:** deploy `backend/` to a host that supports long-running requests, FFmpeg, Redis, and persistent storage (e.g. Render, Railway, Fly.io, or a VPS). Vercel serverless cannot run the Celery worker or reliably complete large video downloads.
+- **Vercel (default, no extra setup):** deploy the repository root. Root `vercel.json` builds `frontend/` and deploys Python serverless functions in `api/` that serve `/api/videos/metadata` and `/api/videos/download` with streamed responses for anonymous URL downloads. Accounts, saved history, and file conversion are disabled in this mode because there is no persistent database.
+- **Full backend (accounts, history, uploads):** deploy `backend/` to a host that supports long-running requests, FFmpeg, Redis, and persistent storage (e.g. Render, Railway, Fly.io, or a VPS), then set `VITE_API_URL` in Vercel to that backend's public `/api` URL. When `VITE_API_URL` is set, the frontend uses that backend instead of the same-origin serverless functions.
 - Set a strong random `SECRET_KEY`, restrict `CORS_ORIGINS` to your Vercel domain, and provision PostgreSQL + managed Redis.
 
 See `docs/DEPLOYMENT.md` for more details.
