@@ -131,3 +131,53 @@ def test_get_video_metadata_direct_call():
         info = get_video_metadata(YOUTUBE_URL)
     assert info["video_id"] == "abc12345678"
     assert info["duration"] == 120
+
+
+def _register_and_token():
+    email = "history-user@example.com"
+    r = client.post("/api/auth/register", json={"email": email, "password": "longpassword123", "username": "hist"})
+    if r.status_code == 409:
+        r = client.post("/api/auth/login", json={"email": email, "password": "longpassword123"})
+    assert r.status_code in (200, 201)
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def test_get_download_works_without_auth(tmp_path):
+    target = tmp_path / "anon.mp4"
+    target.write_bytes(b"anonymous-video")
+
+    def fake_download(url, format_id="best"):
+        return DownloadResult(path=target, filename="Anon_Video.mp4", media_type="video/mp4", size=15)
+
+    with patch("app.api.videos.download_video", side_effect=fake_download):
+        r = client.get("/api/videos/download", params={"url": YOUTUBE_URL, "format_id": "720p"})
+    assert r.status_code == 200
+    assert r.content == b"anonymous-video"
+    assert "Anon_Video.mp4" in r.headers["content-disposition"]
+
+
+def test_signed_in_download_saves_history(tmp_path):
+    headers = _register_and_token()
+    target = tmp_path / "signed.mp4"
+    target.write_bytes(b"signed-video")
+
+    def fake_download(url, format_id="best"):
+        return DownloadResult(path=target, filename="Signed_Video.mp4", media_type="video/mp4", size=12)
+
+    with patch("app.api.videos.download_video", side_effect=fake_download):
+        r = client.post("/api/videos/download", json={"url": YOUTUBE_URL, "format_id": "best"}, headers=headers)
+    assert r.status_code == 200
+    history = client.get("/api/videos/history", headers=headers).json()["items"]
+    assert any(item["filename"] == "Signed_Video.mp4" and item["platform"] == "youtube" for item in history)
+    assert client.get("/api/videos/history").status_code == 401
+
+
+def test_history_add_and_delete():
+    headers = _register_and_token()
+    created = client.post("/api/videos/history", json={"url": FACEBOOK_URL, "format_id": "best", "title": "My Clip"}, headers=headers)
+    assert created.status_code == 201
+    record_id = created.json()["id"]
+    items = client.get("/api/videos/history", headers=headers).json()["items"]
+    assert any(item["id"] == record_id and item["title"] == "My Clip" for item in items)
+    assert client.delete(f"/api/videos/history/{record_id}", headers=headers).status_code == 200
+    assert not any(item["id"] == record_id for item in client.get("/api/videos/history", headers=headers).json()["items"])

@@ -22,37 +22,37 @@ MAX_FILE_BYTES = max(1, settings.max_upload_mb) * 1024 * 1024
 
 QUALITY_PRESETS: dict[str, dict[str, Any]] = {
     "best": {
-        "label": "Best quality (MP4)",
+        "label": "Best quality (MP4, H.264)",
         "kind": "video",
-        "selector": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "selector": "bestvideo[vcodec^=avc1][ext=mp4]+bestaudio[acodec^=mp4a][ext=m4a]/best[vcodec^=avc1][acodec^=mp4a][ext=mp4]/best[ext=mp4]/best",
         "ext": "mp4",
         "min_height": 0,
     },
     "1080p": {
-        "label": "Video up to 1080p (MP4)",
+        "label": "Video up to 1080p (MP4, H.264)",
         "kind": "video",
-        "selector": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best[height<=1080]",
+        "selector": "bestvideo[height<=1080][vcodec^=avc1][ext=mp4]+bestaudio[acodec^=mp4a][ext=m4a]/best[height<=1080][vcodec^=avc1][acodec^=mp4a][ext=mp4]/best[height<=1080][ext=mp4]/best[height<=1080]",
         "ext": "mp4",
         "min_height": 1080,
     },
     "720p": {
-        "label": "Video up to 720p (MP4)",
+        "label": "Video up to 720p (MP4, H.264)",
         "kind": "video",
-        "selector": "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]",
+        "selector": "bestvideo[height<=720][vcodec^=avc1][ext=mp4]+bestaudio[acodec^=mp4a][ext=m4a]/best[height<=720][vcodec^=avc1][acodec^=mp4a][ext=mp4]/best[height<=720][ext=mp4]/best[height<=720]",
         "ext": "mp4",
         "min_height": 720,
     },
     "480p": {
-        "label": "Video up to 480p (MP4)",
+        "label": "Video up to 480p (MP4, H.264)",
         "kind": "video",
-        "selector": "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best[height<=480]",
+        "selector": "bestvideo[height<=480][vcodec^=avc1][ext=mp4]+bestaudio[acodec^=mp4a][ext=m4a]/best[height<=480][vcodec^=avc1][acodec^=mp4a][ext=mp4]/best[height<=480][ext=mp4]/best[height<=480]",
         "ext": "mp4",
         "min_height": 480,
     },
     "360p": {
-        "label": "Video up to 360p (MP4)",
+        "label": "Video up to 360p (MP4, H.264)",
         "kind": "video",
-        "selector": "bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/best[height<=360][ext=mp4]/best[height<=360]",
+        "selector": "bestvideo[height<=360][vcodec^=avc1][ext=mp4]+bestaudio[acodec^=mp4a][ext=m4a]/best[height<=360][vcodec^=avc1][acodec^=mp4a][ext=mp4]/best[height<=360][ext=mp4]/best[height<=360]",
         "ext": "mp4",
         "min_height": 360,
     },
@@ -96,6 +96,7 @@ def _base_options(**extra: Any) -> dict[str, Any]:
         "logger": _SilentLogger(),
         "socket_timeout": 20,
         "retries": 2,
+        "extractor_retries": 3,
         "max_filesize": MAX_FILE_BYTES,
     }
     opts.update(extra)

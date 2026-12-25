@@ -7,3 +7,8 @@ class URLIn(BaseModel):
 
 class DownloadIn(URLIn):
     format_id: str = Field(default="best", max_length=32)
+
+
+class HistoryIn(DownloadIn):
+    title: str = Field(default="", max_length=300)
+    filename: str = Field(default="", max_length=320)
