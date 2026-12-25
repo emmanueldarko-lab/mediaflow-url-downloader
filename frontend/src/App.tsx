@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, Clock3, Download, FileAudio, FileVideo, Film, History, Info, Link2, Loader2, LockKeyhole, LogIn, LogOut, Menu, ShieldCheck, Trash2, UploadCloud, UserPlus, X } from 'lucide-react'
 import { api } from './api'
 
+// On Vercel (without a custom VITE_API_URL), same-origin Python functions handle
+// URL downloads but there is no persistent database for accounts/history.
+const SERVERLESS_MODE = !import.meta.env.VITE_API_URL &&
+  typeof window !== 'undefined' &&
+  !['127.0.0.1', 'localhost'].includes(window.location.hostname)
+
 type User = { id: string; email: string; username: string; role: string }
 type FormatOption = { id: string; label: string; kind: 'video' | 'audio'; ext: string }
 type VideoInfo = {
@@ -41,6 +47,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
+    if (SERVERLESS_MODE) return
     const token = localStorage.getItem('access_token')
     if (token) api.get('/auth/me').then(r => setUser(r.data)).catch(() => localStorage.removeItem('access_token'))
   }, [])
@@ -164,14 +171,14 @@ export default function App() {
     <header className="topbar"><div className="nav-inner">
       <a className="brand" href="#" onClick={() => setView('home')}><span className="brand-mark"><Film size={21}/></span><span>Media<span className="brand-blue">Flow</span><small>URL VIDEO DOWNLOADER</small></span></a>
       <nav className="desktop-nav">{nav}</nav>
-      <div className="nav-actions">{user ? <><span className="user-chip">{user.username || user.email}</span><button className="outline-btn" onClick={signOut}><LogOut size={16}/> Sign out</button></> : <><button className="text-btn" onClick={() => setAuthMode('login')}>Sign in</button><button className="primary-btn small" onClick={() => setAuthMode('register')}>Create account</button></>}
+      <div className="nav-actions">{SERVERLESS_MODE ? <span className="secure-label"><ShieldCheck size={15}/> No account needed</span> : user ? <><span className="user-chip">{user.username || user.email}</span><button className="outline-btn" onClick={signOut}><LogOut size={16}/> Sign out</button></> : <><button className="text-btn" onClick={() => setAuthMode('login')}>Sign in</button><button className="primary-btn small" onClick={() => setAuthMode('register')}>Create account</button></>}
       <button className="menu-btn" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X/> : <Menu/>}</button></div>
     </div>{mobileMenu && <div className="mobile-nav">{nav}</div>}</header>
 
     <main>
       {view === 'downloads' ? <section className="history-page">
         <div className="section-heading"><div><span className="eyebrow">YOUR DOWNLOADS</span><h1>Download history</h1><p>Your past URL downloads are saved when you are signed in.</p></div><button className="outline-btn" onClick={loadUrlHistory}><History size={16}/> Refresh</button></div>
-        {!user ? <div className="empty-state"><LockKeyhole/><h3>Sign in to keep your past downloads</h3><p>You can download videos without an account. Sign in to save a history of what you downloaded.</p><button className="primary-btn" onClick={() => setAuthMode('login')}>Sign in</button></div> :
+        {SERVERLESS_MODE ? <div className="empty-state"><LockKeyhole/><h3>Download history needs a persistent backend</h3><p>URL downloads work here with no account. To save past downloads, connect a hosted FastAPI backend with VITE_API_URL.</p><button className="primary-btn" onClick={() => setView('home')}>Download a video</button></div> : !user ? <div className="empty-state"><LockKeyhole/><h3>Sign in to keep your past downloads</h3><p>You can download videos without an account. Sign in to save a history of what you downloaded.</p><button className="primary-btn" onClick={() => setAuthMode('login')}>Sign in</button></div> :
           urlHistory.length === 0 ? <div className="empty-state"><History/><h3>No downloads yet</h3><p>Your URL downloads will appear here once you download a video.</p><button className="primary-btn" onClick={() => setView('home')}>Download a video</button></div> :
           <div className="table-wrap"><table><thead><tr><th>Video</th><th>Platform</th><th>Quality</th><th>Status</th><th>Downloaded</th><th></th></tr></thead><tbody>{urlHistory.map(item=><tr key={item.id}>
             <td><div className="file-cell"><FileVideo size={18}/><span>{item.title || item.filename || item.url}</span></div></td>
@@ -224,13 +231,13 @@ export default function App() {
                 </div>
               </div> : videoInfo && <div className="result-box error-box"><Info size={18}/><div><strong>Video unavailable</strong><p>{videoInfo.reason || 'Could not read this link.'}</p></div></div>}
               <div className="platforms"><span>Recognized platforms</span><div><b className="yt">▶ YouTube</b><b className="fb">f Facebook</b></div></div>
-              <p className="microcopy"><Info size={13}/> No account needed. {user ? 'Downloads are saved to your history.' : 'Sign in to keep your past downloads.'}</p>
+              <p className="microcopy"><Info size={13}/> {SERVERLESS_MODE ? 'No account needed. Downloads run directly on Vercel.' : `No account needed. ${user ? 'Downloads are saved to your history.' : 'Sign in to keep your past downloads.'}`}</p>
             </div>
             <div className="panel upload-panel"><div className="panel-title"><span className="panel-icon"><UploadCloud size={19}/></span><div><h3>Convert your own media</h3><p>Optional: convert a file or extract its audio</p></div></div>
               <form onSubmit={submitUpload}><label className="dropzone"><input type="file" accept="video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/mp4,.mp4,.webm,.mov,.mp3,.wav,.m4a" onChange={e=>setFile(e.target.files?.[0]||null)}/><UploadCloud size={25}/><strong>{file ? file.name : 'Choose a media file'}</strong><span>{file ? `${(file.size/1024/1024).toFixed(1)} MB selected` : 'MP4, WebM, MOV, MP3, WAV, M4A'}</span></label>
                 <div className="form-row"><div><label className="field-label">Action</label><select value={operation} onChange={e=>setOperation(e.target.value)}><option value="convert">Convert format</option><option value="extract_audio">Extract audio</option></select></div><div><label className="field-label">Output format</label><select value={format} onChange={e=>setFormat(e.target.value)}>{(operation==='extract_audio'?['mp3','wav','m4a']:['mp4','webm','mov']).map(f=><option key={f}>{f}</option>)}</select></div></div>
-                <button className="primary-btn full" type="submit" disabled={busy || downloading}>{busy?<Loader2 className="spin"/>:<FileAudio size={17}/>} {user?'Start processing':'Sign in to process'}</button></form>
-                <p className="microcopy"><Info size={13}/> Only upload content you own or have permission to process.</p>
+                <button className="primary-btn full" type="submit" disabled={busy || downloading || SERVERLESS_MODE}>{busy?<Loader2 className="spin"/>:<FileAudio size={17}/>} {SERVERLESS_MODE?'Requires hosted backend':user?'Start processing':'Sign in to process'}</button></form>
+                <p className="microcopy"><Info size={13}/> {SERVERLESS_MODE ? 'File conversion requires the full FastAPI backend (set VITE_API_URL).' : 'Only upload content you own or have permission to process.'}</p>
             </div>
           </div>
           {(error||notice) && <div className={`alert ${error?'alert-error':'alert-success'}`}>{error||notice}<button onClick={()=>{setError('');setNotice('')}}><X size={15}/></button></div>}
