@@ -181,3 +181,9 @@ def test_history_add_and_delete():
     assert any(item["id"] == record_id and item["title"] == "My Clip" for item in items)
     assert client.delete(f"/api/videos/history/{record_id}", headers=headers).status_code == 200
     assert not any(item["id"] == record_id for item in client.get("/api/videos/history", headers=headers).json()["items"])
+
+
+def test_legacy_download_path_redirects():
+    r = client.get("/api/download", params={"url": YOUTUBE_URL, "format_id": "best"}, follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"].startswith("/api/videos/download?")
